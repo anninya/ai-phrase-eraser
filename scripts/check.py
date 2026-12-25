@@ -9,6 +9,10 @@
   echo "チェックしたい文" | python3 scripts/check.py
   python3 scripts/check.py --json "チェックしたい文"
   python3 scripts/check.py --file draft.txt
+  python3 scripts/check.py --no-hokkori "チェックしたい文"  # その回だけほっこり語を検出しない
+
+スキルフォルダの settings.json があれば読む。erase_hokkori が false なら
+ほっこり語を検出しない。--hokkori / --no-hokkori があればそちらを優先する。
 
 終了コード: 検出なし=0、検出あり=1、エラー=2
 """
@@ -18,7 +22,19 @@ import re
 import sys
 from pathlib import Path
 
-DEFAULT_WORDS = Path(__file__).resolve().parent.parent / "data" / "words.json"
+SKILL_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_WORDS = SKILL_ROOT / "data" / "words.json"
+SETTINGS_FILE = SKILL_ROOT / "settings.json"
+
+
+def load_settings(path=SETTINGS_FILE):
+    """入れる前に選んだ設定を読む。なければ空。"""
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def load_entries(path):
@@ -71,14 +87,16 @@ def check(text, entries):
                         "suggestions": entry["suggestions"],
                     }
                 )
-    # 同じ箇所・同じ語の重複を除く（置く と 置いとく のような重なりは両方残す）
-    seen = set()
+    # 同じ語で範囲が重なる検出は、長い方だけ残す
+    # （置く と 置いとく のような別の語の重なりは両方残す）
+    findings.sort(key=lambda f: (-(f["end"] - f["start"]), f["start"]))
     unique = []
     for f in findings:
-        key = (f["word"], f["start"], f["end"])
-        if key in seen:
+        if any(
+            f["word"] == u["word"] and f["start"] < u["end"] and u["start"] < f["end"]
+            for u in unique
+        ):
             continue
-        seen.add(key)
         unique.append(f)
     unique.sort(key=lambda f: (f["priority"], f["start"]))
     return unique
@@ -105,6 +123,10 @@ def main(argv=None):
     parser.add_argument("--json", action="store_true", help="結果をJSONで出す")
     parser.add_argument("--file", help="チェックする文が入ったファイル")
     parser.add_argument("--words", default=str(DEFAULT_WORDS), help="検出リスト(words.json)の場所")
+    parser.add_argument("--hokkori", dest="hokkori", action="store_true", default=None,
+                        help="ほっこり語も検出する（settings.json より優先）")
+    parser.add_argument("--no-hokkori", dest="hokkori", action="store_false",
+                        help="ほっこり語を検出しない（settings.json より優先）")
     args = parser.parse_args(argv)
 
     if args.file:
@@ -123,6 +145,12 @@ def main(argv=None):
     except (OSError, json.JSONDecodeError, KeyError) as e:
         print(f"検出リストを読めなかった: {e}", file=sys.stderr)
         return 2
+
+    erase_hokkori = args.hokkori
+    if erase_hokkori is None:
+        erase_hokkori = load_settings().get("erase_hokkori", True)
+    if not erase_hokkori:
+        entries = [e for e in entries if e["category"] != "ほっこり語"]
 
     findings = check(text, entries)
     if args.json:
