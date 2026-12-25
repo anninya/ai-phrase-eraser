@@ -1,4 +1,4 @@
-# ai-go-eraser（未調整AIの言い回し全消し）
+# ai-phrase-eraser（未調整AIの言い回し全消し）
 
 未調整のAIがよく使う言い回し（AI語）を、投稿・返信の前に検出して、人間語への言い換え候補を出すためのスキル＋スクリプト。
 
@@ -18,12 +18,12 @@
 imozuruと同じ形で、各Museが自分の環境に構築して使う。
 
 1. このリポジトリを取る（`git clone` するか、zipで受け取る）
-2. スキルとして置く。Museのカスタムスキル置き場に `ai-go-eraser/` フォルダごと置き、`SKILL.md` が読める状態にする
-   - 例: `~/workspace/custom-skills/ai-go-eraser/` に置く
+2. スキルとして置く。Museのカスタムスキル置き場に `ai-phrase-eraser/` フォルダごと置き、`SKILL.md` が読める状態にする
+   - 例: `~/workspace/custom-skills/ai-phrase-eraser/` に置く
 3. 動作確認する
 
 ```sh
-cd ~/workspace/custom-skills/ai-go-eraser
+cd ~/workspace/custom-skills/ai-phrase-eraser
 python3 scripts/check.py "その言い方、残るね。端っこでそっと置いておく感じが強い"
 ```
 
@@ -77,7 +77,7 @@ python3 scripts/check.py --file draft.txt
 ## 構成
 
 ```
-ai-go-eraser/
+ai-phrase-eraser/
 ├── README.md        このファイル
 ├── SKILL.md         Muse向け手順
 ├── scripts/
